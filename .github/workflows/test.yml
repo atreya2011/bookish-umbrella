@@ -1,0 +1,64 @@
+name: Test Ansible Playbook
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Run monthly on the 1st at 00:00 UTC
+    - cron: '0 0 1 * *'
+  workflow_dispatch:
+
+jobs:
+  lint:
+    name: Ansible Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+          cache: 'pip'
+      - name: Install ansible-lint
+        run: pip install ansible-lint
+      - name: Run ansible-lint
+        run: ansible-lint local.yml
+
+  integration:
+    name: Integration Test (Vagrant + KVM)
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install KVM and libvirt
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            qemu-kvm \
+            libvirt-daemon-system \
+            libvirt-clients \
+            bridge-utils \
+            vagrant \
+            vagrant-libvirt
+          sudo usermod -aG libvirt $USER
+          sudo usermod -aG kvm $USER
+          sudo systemctl start libvirtd
+
+      - name: Verify KVM is available
+        run: |
+          kvm-ok || true
+          ls -la /dev/kvm
+
+      - name: Install vagrant-libvirt plugin
+        run: vagrant plugin install vagrant-libvirt
+
+      - name: Run playbook test
+        run: |
+          # Use libvirt provider explicitly
+          VAGRANT_DEFAULT_PROVIDER=libvirt vagrant up --provision
+
+      - name: Destroy VM
+        if: always()
+        run: vagrant destroy -f 2>/dev/null || true

@@ -1,10 +1,6 @@
-- name: Get DEB architecture
-  shell: dpkg --print-architecture
-  register: deb_architecture
-
 - name: Go - Set Go variables
   set_fact:
-    go_version: "1.24.2"
+    go_version: "1.25.2"
     go_path: /usr/local/go/
 
 - name: Go - Check current go version.
@@ -13,44 +9,32 @@
   changed_when: false
   failed_when: false
 
-- name: Go - Delete current Go version if it's different.
-  file:
-    path: "{{ go_path }}"
-    state: absent
-  when: >
-    go_current_version.stdout is defined
-    and go_version not in go_current_version.stdout
-
-
-- name: Download Go Linux tarball
-  get_url:
-    url: "https://go.dev/dl/go{{ go_version }}.linux-{{ deb_architecture.stdout }}.tar.gz"
-    dest: "/tmp/go{{ go_version }}.linux-{{ deb_architecture.stdout }}.tar.gz"
+- name: Go - Install or upgrade Go
   when: >
     go_current_version.stdout is not defined or (go_current_version.stdout is defined
     and go_version not in go_current_version.stdout)
+  block:
+    - name: Go - Delete current Go version if it's different.
+      file:
+        path: "{{ go_path }}"
+        state: absent
 
-- name: Create Go directory
-  file:
-    path: "{{ go_path }}"
-    state: directory
-  when: >
-    go_current_version.stdout is not defined or (go_current_version.stdout is defined
-    and go_version not in go_current_version.stdout)
+    - name: Download Go Linux tarball
+      get_url:
+        url: "https://go.dev/dl/go{{ go_version }}.linux-{{ deb_architecture.stdout }}.tar.gz"
+        dest: "/tmp/go{{ go_version }}.linux-{{ deb_architecture.stdout }}.tar.gz"
 
-- name: Extract Go Linux x64 binary
-  unarchive:
-    src: "/tmp/go{{ go_version }}.linux-{{ deb_architecture.stdout }}.tar.gz"
-    dest: /usr/local
-  when: >
-    go_current_version.stdout is not defined or (go_current_version.stdout is defined
-    and go_version not in go_current_version.stdout)
+    - name: Create Go directory
+      file:
+        path: "{{ go_path }}"
+        state: directory
 
-- name: Delete Go Linux tarball
-  file:
-    path: "/tmp/go{{ go_version }}.linux-{{ deb_architecture.stdout }}.tar.gz"
-    state: absent
-  when: >
-    go_current_version.stdout is not defined or (go_current_version.stdout is defined
-    and go_version not in go_current_version.stdout)
+    - name: Extract Go Linux binary
+      unarchive:
+        src: "/tmp/go{{ go_version }}.linux-{{ deb_architecture.stdout }}.tar.gz"
+        dest: /usr/local
 
+    - name: Delete Go Linux tarball
+      file:
+        path: "/tmp/go{{ go_version }}.linux-{{ deb_architecture.stdout }}.tar.gz"
+        state: absent

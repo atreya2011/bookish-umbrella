@@ -1,60 +1,82 @@
 - hosts: localhost
   become: true
 
+  pre_tasks:
+    - name: Get DEB architecture
+      command: dpkg --print-architecture
+      register: deb_architecture
+      changed_when: false
+
   tasks:
-  - name: Install fcitx5, fcitx5-mozc, fonts-firacode, htop, neovim, peek, wireguard, zsh
-    apt:
-      name: 
-        - fcitx5
-        - fcitx5-mozc
-        - fonts-firacode
-        - htop
-        - neovim
-        - peek
-        - wireguard
-        - zsh
-      install_recommends: yes
-      state: latest
-      update_cache: yes
-    tags: essentials
+    - name: Install fcitx5, fcitx5-mozc, fonts-firacode, htop, neovim, peek, wireguard, zsh
+      apt:
+        name:
+          - fcitx5
+          - fcitx5-mozc
+          - fonts-firacode
+          - htop
+          - neovim
+          - peek
+          - wireguard
+          - zsh
+        install_recommends: yes
+        state: latest
+        update_cache: yes
+      tags: essentials
 
-  - name: Change shell to zsh
-    shell: chsh -s `which zsh`
-    tags: essentials
+    - name: Check current shell
+      become: false
+      shell: echo $SHELL
+      register: current_shell
+      changed_when: false
+      tags: essentials
 
-  # TODO: Rename file only if it exists
-  - name: Rename /etc/profile.d/pop-im-ibus.sh
-    shell: /bin/mv /etc/profile.d/pop-im-ibus.sh /etc/profile.d/pop-im-ibus.sh.bak
-    ignore_errors: yes
-    tags: essentials
+    - name: Change shell to zsh
+      command: "chsh -s /usr/bin/zsh {{ ansible_env.USER }}"
+      when: "'/zsh' not in current_shell.stdout"
+      tags: essentials
 
-  - name: Switch to fcitx5
-    command: im-config -n fcitx5
-    tags: essentials
+    # Rename file only if it exists (stat + when guard)
+    - name: Check if pop-im-ibus.sh exists
+      stat:
+        path: /etc/profile.d/pop-im-ibus.sh
+      register: pop_im_ibus
+      tags: essentials
 
-  - include: tasks/azure-cli.yml
-    tags: azure-cli
-  - include: tasks/chrome-vscode.yml
-    tags: chrome-vscode
-  - include: tasks/docker.yml
-    tags: docker
-  - include: tasks/gcloud-cli-kubectl.yml
-    tags: gcloud-cli-kubectl
-  - include: tasks/gh.yml
-    tags: gh
-  - include: tasks/go.yml
-    tags: go
-  - include: tasks/ngrok.yml
-    tags: ngrok
-  - include: tasks/oh-my-zsh.yml
-    tags: oh-my-zsh
-  - include: tasks/screenrec.yml
-    tags: screenrec
-  - include: tasks/slack.yml
-    tags: slack
-  - include: tasks/tailscale.yml
-    tags: tailscale
-  - include: tasks/terraform.yml
-    tags: terraform
-  - include: tasks/volta-node.yml
-    tags: volta-node
+    - name: Rename /etc/profile.d/pop-im-ibus.sh
+      command: /bin/mv /etc/profile.d/pop-im-ibus.sh /etc/profile.d/pop-im-ibus.sh.bak
+      when: pop_im_ibus.stat.exists
+      tags: essentials
+
+    - name: Switch to fcitx5
+      command: im-config -n fcitx5
+      # im-config writes a symlink; calling repeatedly with the same target is a no-op
+      changed_when: false
+      tags: essentials
+
+    - import_tasks: tasks/azure-cli.yml
+      tags: azure-cli
+    - import_tasks: tasks/chrome-vscode.yml
+      tags: chrome-vscode
+    - import_tasks: tasks/docker.yml
+      tags: docker
+    - import_tasks: tasks/gcloud-cli-kubectl.yml
+      tags: gcloud-cli-kubectl
+    - import_tasks: tasks/gh.yml
+      tags: gh
+    - import_tasks: tasks/go.yml
+      tags: go
+    - import_tasks: tasks/ngrok.yml
+      tags: ngrok
+    - import_tasks: tasks/oh-my-zsh.yml
+      tags: oh-my-zsh
+    - import_tasks: tasks/screenrec.yml
+      tags: screenrec
+    - import_tasks: tasks/slack.yml
+      tags: slack
+    - import_tasks: tasks/tailscale.yml
+      tags: tailscale
+    - import_tasks: tasks/terraform.yml
+      tags: terraform
+    - import_tasks: tasks/volta-node.yml
+      tags: volta-node

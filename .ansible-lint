@@ -1,0 +1,13 @@
+# ansible-lint configuration
+skip_list:
+  # We use shell/command intentionally for some tasks
+  - command-instead-of-shell
+  # We use ignore_errors for removing potentially-absent conflicting packages
+  - ignore-errors
+  # We use latest intentionally - this is a personal workstation, we want updates
+  - package-latest
+
+# Exclude paths from linting
+exclude_paths:
+  - .github/
+  - .vagrant/
