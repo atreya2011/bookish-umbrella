@@ -32,29 +32,29 @@
     command: im-config -n fcitx5
     tags: essentials
 
-  - include: tasks/azure-cli.yml
+  - import_tasks: tasks/azure-cli.yml
     tags: azure-cli
-  - include: tasks/chrome-vscode.yml
+  - import_tasks: tasks/chrome-vscode.yml
     tags: chrome-vscode
-  - include: tasks/docker.yml
+  - import_tasks: tasks/docker.yml
     tags: docker
-  - include: tasks/gcloud-cli-kubectl.yml
+  - import_tasks: tasks/gcloud-cli-kubectl.yml
     tags: gcloud-cli-kubectl
-  - include: tasks/gh.yml
+  - import_tasks: tasks/gh.yml
     tags: gh
-  - include: tasks/go.yml
+  - import_tasks: tasks/go.yml
     tags: go
-  - include: tasks/ngrok.yml
+  - import_tasks: tasks/ngrok.yml
     tags: ngrok
-  - include: tasks/oh-my-zsh.yml
+  - import_tasks: tasks/oh-my-zsh.yml
     tags: oh-my-zsh
-  - include: tasks/screenrec.yml
+  - import_tasks: tasks/screenrec.yml
     tags: screenrec
-  - include: tasks/slack.yml
+  - import_tasks: tasks/slack.yml
     tags: slack
-  - include: tasks/tailscale.yml
+  - import_tasks: tasks/tailscale.yml
     tags: tailscale
-  - include: tasks/terraform.yml
+  - import_tasks: tasks/terraform.yml
     tags: terraform
-  - include: tasks/volta-node.yml
+  - import_tasks: tasks/volta-node.yml
     tags: volta-node
